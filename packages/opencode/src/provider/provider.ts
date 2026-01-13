@@ -454,6 +454,19 @@ export namespace Provider {
         },
       }
     },
+    abacus: async () => {
+      return {
+        autoload: false,
+        async getModel(sdk: any, modelID: string, _options?: Record<string, any>) {
+          // Use chat model for tool support
+          // Note: Abacus follows OpenAI API spec but may have limitations with tools
+          return sdk.chat(modelID)
+        },
+        options: {
+          baseURL: "https://routellm.abacus.ai/v1",
+        },
+      }
+    },
   }
 
   export const Model = z

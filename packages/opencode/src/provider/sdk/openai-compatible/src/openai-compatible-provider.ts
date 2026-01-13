@@ -47,10 +47,36 @@ export interface OpenaiCompatibleProvider {
 }
 
 /**
+ * Normalize baseURL by stripping common API endpoint paths.
+ * Users often include paths like /chat/completions in baseURL,
+ * but the SDK appends these paths automatically.
+ */
+function normalizeBaseURL(url?: string): string {
+  const baseURL = withoutTrailingSlash(url ?? "https://api.openai.com/v1")
+
+  const pathPatterns = ["/chat/completions", "/responses", "/v1/chat/completions", "/v1/responses"]
+
+  const lowerURL = baseURL.toLowerCase()
+  for (const pattern of pathPatterns) {
+    if (lowerURL.endsWith(pattern)) {
+      const normalized = baseURL.slice(0, -pattern.length)
+      console.warn(
+        `[OpenCode] Detected "${pattern}" in baseURL. Stripping it to avoid duplicate paths. ` +
+          `Your baseURL should be the base URL without API endpoints, e.g., "https://api.example.com/v1". ` +
+          `Using: ${normalized}`,
+      )
+      return normalized
+    }
+  }
+
+  return baseURL
+}
+
+/**
  * Create an OpenAI Compatible provider instance.
  */
 export function createOpenaiCompatible(options: OpenaiCompatibleProviderSettings = {}): OpenaiCompatibleProvider {
-  const baseURL = withoutTrailingSlash(options.baseURL ?? "https://api.openai.com/v1")
+  const baseURL = normalizeBaseURL(options.baseURL)
 
   if (!baseURL) {
     throw new Error("baseURL is required")
